@@ -2,6 +2,7 @@
 #include <GetTime.h>
 #include <cpputils.hpp>
 #include <level/Level.hpp>
+#include <level/gen/TerrainGenerator.hpp>
 #include <level/chunk/LevelChunk.hpp>
 #include <level/storage/RegionFile.hpp>
 #include <level/storage/chunk/UnsavedLevelChunk.hpp>
@@ -95,26 +96,25 @@ void ExternalFileLevelStorage::readPlayerData(const std::string& a1, LevelData& 
 		int size;
 		int ptr;
 		if(fread(&size, sizeof(size), 1, v3) == 1 && fread(&ptr, sizeof(ptr), 1, v3) && size == 1) {
+			//The size of the world is read before the player data, because the read below fills all of the LevelData
+			float worldWidth = (float)TerrainGenerator::getWidth(a2.terrainGenerator, a2.terrainSize);
+			float worldLength = (float)TerrainGenerator::getLength(a2.terrainGenerator, a2.terrainSize);
 			int v4 = fread(&a2, 1, sizeof(a2), v3);
 			if(v4 == ptr) {
-				float z = a2.playerData.z;
+				//The player stays inside the walls of its world: from 0.5 to the size of the world minus 0.5 (255.5 in the 256 blocks of MCPE 0.8.1)
+				float maxX = worldWidth - 0.5f;
+				float maxZ = worldLength - 0.5f;
 				if(a2.playerData.x < 0.5) {
 					a2.playerData.x = 0.5;
+				} else if(a2.playerData.x > maxX) {
+					a2.playerData.x = maxX;
 				}
-				bool v6 = a2.playerData.x == 255.5;
-				bool v7 = a2.playerData.x < 255.5;
-				if(z < 0.5) {
+				if(a2.playerData.z < 0.5) {
 					a2.playerData.z = 0.5;
+				} else if(a2.playerData.z > maxZ) {
+					a2.playerData.z = maxZ;
 				}
-				float v8 = a2.playerData.z;
-				if(!v7 && !v6) {
-					a2.playerData.x = 255.5;
-				}
-				float y = a2.playerData.y;
-				if(v8 > 255.5) {
-					a2.playerData.z = 255.5;
-				}
-				if(y < 0.0) {
+				if(a2.playerData.y < 0.0) {
 					a2.playerData.y = 64.0;
 				}
 				a2.field_50 = size;
@@ -478,18 +478,24 @@ void ExternalFileLevelStorage::tick() {
 	if(this->level) {
 		this->field_24 = this->field_24 + 1;
 		if((this->field_24 % 50) == 0) {
-			for(int32_t z = 0; z != 16; ++z) {
-				for(int32_t x = 0; x != 16; ++x) {
+			//The chunks of the world (16 x 16 in MCPE 0.8.1, the size of the generator in the others). Only the loaded ones are looked at,
+			//so no chunk is generated here
+			int32_t chunksX = this->level->getWorldWidth() >> 4;
+			int32_t chunksZ = this->level->getWorldLength() >> 4;
+			for(int32_t z = 0; z != chunksZ; ++z) {
+				for(int32_t x = 0; x != chunksX; ++x) {
+					if(!this->level->hasChunk(x, z)) continue;
 					LevelChunk* chunk = this->level->getChunk(x, z);
 					if(chunk && chunk->unsaved) {
+						int32_t index = x + chunksX * z;
 						for(auto&& el: this->field_2C) {
-							if(el.index == (x + 16 * z)) {
+							if(el.index == index) {
 								el.timeMs = RakNet::GetTimeMS();
 								chunk->unsaved = 0;
 								continue;
 							}
 						}
-						UnsavedLevelChunk cnk(x + 16 * z, (int32_t)RakNet::GetTimeMS(), chunk);
+						UnsavedLevelChunk cnk(index, (int32_t)RakNet::GetTimeMS(), chunk);
 						this->field_2C.push_back(cnk);
 						chunk->unsaved = 0;
 					}

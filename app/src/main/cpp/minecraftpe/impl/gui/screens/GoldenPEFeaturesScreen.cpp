@@ -1,4 +1,5 @@
 #include <gui/screens/GoldenPEFeaturesScreen.hpp>
+#include <gui/screens/TexturesScreen.hpp>
 #include <AppPlatform.hpp>
 #include <GoldenPESettings.hpp>
 #include <Minecraft.hpp>
@@ -8,14 +9,12 @@
 #include <gui/NinePatchFactory.hpp>
 #include <gui/NinePatchLayer.hpp>
 #include <gui/ScreenId.hpp>
-#include <gui/buttons/TerrainSelectorButton.hpp>
 #include <gui/buttons/Touch_TButton.hpp>
 #include <gui/buttons/Touch_THeader.hpp>
 #include <gui/elements/Label.hpp>
 #include <gui/elements/TextBox.hpp>
 #include <input/Mouse.hpp>
 #include <input/MouseAction.hpp>
-#include <rendering/TexturePack.hpp>
 #include <rendering/Tesselator.hpp>
 #include <rendering/Textures.hpp>
 #include <util/IntRectangle.hpp>
@@ -26,30 +25,18 @@
 
 enum {
 	ID_BACK = 1,
-	ID_TEX_LEFT,
-	ID_TEX_RIGHT,
-	ID_TEX_NAME,
-	ID_OAK,
-	ID_COBBLESTONE,
-	ID_GRASS,
-	ID_MOSSY,
+	ID_TEXTURES,
 	ID_STEVES,
 	ID_STEVE_BUTTON,
 	ID_NATURAL
 };
-static const char* TEXTURE_PACK_NAMES[2] = {"MCPE 0.8.1 Textures", "Minecraft Pre-Classic Textures"};
-static const char* OAK_NAMES[2] = {"RD-20090515", "RD-161348"};
-static const char* COBBLESTONE_NAMES[2] = {"RD-132211", "RD-20090515"};
-static const char* GRASS_NAMES[2] = {"RD-132211", "RD-20090515"};
-static const char* MOSSY_NAMES[2] = {"RD-132211", "RD-20090515"};
 
 GoldenPEFeaturesScreen::GoldenPEFeaturesScreen()
 	: Screen() {
-	this->header = this->backButton = this->texLeft = this->texRight = this->texName = 0;
-	this->oakButton = this->cobblestoneButton = this->grassButton = this->mossyButton = 0;
+	this->header = this->backButton = this->texturesButton = 0;
 	this->steveToggle = this->naturalToggle = this->steveButtonToggle = 0;
 	this->steveAmount = 0;
-	this->texTitle = this->stevesTitle = this->oakLabel = this->cobblestoneLabel = this->grassLabel = this->mossyLabel = 0;
+	this->stevesTitle = 0;
 	this->panel = 0;
 	this->panelY = 0;
 	this->scrollY = 0;
@@ -69,27 +56,13 @@ GoldenPEFeaturesScreen::GoldenPEFeaturesScreen()
 GoldenPEFeaturesScreen::~GoldenPEFeaturesScreen() {
 	safeRemove<Button>(this->header);
 	safeRemove<Button>(this->backButton);
-	safeRemove<Button>(this->texLeft);
-	safeRemove<Button>(this->texRight);
-	safeRemove<Button>(this->texName);
-	safeRemove<Button>(this->oakButton);
-	safeRemove<Button>(this->cobblestoneButton);
-	safeRemove<Button>(this->grassButton);
-	safeRemove<Button>(this->mossyButton);
+	safeRemove<Button>(this->texturesButton);
 	safeRemove<Button>(this->steveToggle);
 	safeRemove<Button>(this->naturalToggle);
 	safeRemove<Button>(this->steveButtonToggle);
 	safeRemove<TextBox>(this->steveAmount);
-	safeRemove<Label>(this->texTitle);
 	safeRemove<Label>(this->stevesTitle);
-	safeRemove<Label>(this->oakLabel);
-	safeRemove<Label>(this->cobblestoneLabel);
-	safeRemove<Label>(this->grassLabel);
-	safeRemove<Label>(this->mossyLabel);
 	safeRemove<NinePatchLayer>(this->panel);
-}
-bool_t GoldenPEFeaturesScreen::preClassicSelected() {
-	return GoldenPESettings::texturePack == 1;
 }
 //The text box of the natural spawn is only there when the Steves are on and the natural spawn too
 bool_t GoldenPEFeaturesScreen::steveAmountVisible() {
@@ -99,11 +72,6 @@ void GoldenPEFeaturesScreen::closeScreen() {
 	this->minecraft->screenChooser.setScreen(START_MENU_SCREEN);
 }
 void GoldenPEFeaturesScreen::refreshTexts() {
-	this->texName->setMsg(TEXTURE_PACK_NAMES[GoldenPESettings::texturePack ? 1 : 0]);
-	this->oakButton->setMsg(OAK_NAMES[GoldenPESettings::oakPlanksTexture ? 1 : 0]);
-	this->cobblestoneButton->setMsg(COBBLESTONE_NAMES[GoldenPESettings::cobblestoneTexture ? 1 : 0]);
-	this->grassButton->setMsg(GRASS_NAMES[GoldenPESettings::grassBlockTexture ? 1 : 0]);
-	this->mossyButton->setMsg(MOSSY_NAMES[GoldenPESettings::mossyCobblestoneTexture ? 1 : 0]);
 	this->steveToggle->setMsg(GoldenPESettings::steveEnabled ? "Steves: ON" : "Steves: OFF");
 	this->naturalToggle->setMsg(GoldenPESettings::naturalSteves ? "Natural Steve Spawn: ON" : "Natural Steve Spawn: OFF");
 	this->steveButtonToggle->setMsg(GoldenPESettings::steveButton ? "Steve Spawn Button: ON" : "Steve Spawn Button: OFF");
@@ -112,21 +80,8 @@ void GoldenPEFeaturesScreen::refreshTexts() {
 void GoldenPEFeaturesScreen::rebuildButtonList() {
 	this->buttons.clear();
 	this->field_2C.clear();
-	this->buttons.push_back(this->texLeft);
-	this->buttons.push_back(this->texName);
-	this->buttons.push_back(this->texRight);
-	this->field_2C.push_back(this->texLeft);
-	this->field_2C.push_back(this->texRight);
-	if(this->preClassicSelected()) {
-		this->buttons.push_back(this->oakButton);
-		this->buttons.push_back(this->cobblestoneButton);
-		this->buttons.push_back(this->grassButton);
-		this->buttons.push_back(this->mossyButton);
-		this->field_2C.push_back(this->oakButton);
-		this->field_2C.push_back(this->cobblestoneButton);
-		this->field_2C.push_back(this->grassButton);
-		this->field_2C.push_back(this->mossyButton);
-	}
+	this->buttons.push_back(this->texturesButton);
+	this->field_2C.push_back(this->texturesButton);
 	this->buttons.push_back(this->steveToggle);
 	this->field_2C.push_back(this->steveToggle);
 	if(GoldenPESettings::steveEnabled) {
@@ -147,23 +102,9 @@ void GoldenPEFeaturesScreen::init() {
 	this->backButton->height = 18;
 	((Touch::TButton*)this->backButton)->init(this->minecraft);
 
-	//Texture pack: [<] [texture pack] [>]
-	this->texLeft = new TerrainSelectorArrowButton(ID_TEX_LEFT, 0);
-	this->texRight = new TerrainSelectorArrowButton(ID_TEX_RIGHT, 1);
-	this->texName = new TerrainSelectorNameButton(ID_TEX_NAME, TEXTURE_PACK_NAMES[0]);
-	((Touch::TButton*)this->texLeft)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, ROW_HEIGHT, ROW_HEIGHT);
-	((Touch::TButton*)this->texRight)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, ROW_HEIGHT, ROW_HEIGHT);
-	((Touch::TButton*)this->texName)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, 100, ROW_HEIGHT);
-
-	//Pre-Classic textures: one button for every block, in the same row
-	this->oakButton = new Touch::TButton(ID_OAK, "", 0);
-	this->cobblestoneButton = new Touch::TButton(ID_COBBLESTONE, "", 0);
-	this->grassButton = new Touch::TButton(ID_GRASS, "", 0);
-	this->mossyButton = new Touch::TButton(ID_MOSSY, "", 0);
-	((Touch::TButton*)this->oakButton)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, 60, SUB_HEIGHT);
-	((Touch::TButton*)this->cobblestoneButton)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, 60, SUB_HEIGHT);
-	((Touch::TButton*)this->grassButton)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, 60, SUB_HEIGHT);
-	((Touch::TButton*)this->mossyButton)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, 60, SUB_HEIGHT);
+	//Textures: one button, the Textures screen has the versions of every block
+	this->texturesButton = new Touch::TButton(ID_TEXTURES, "Textures", 0);
+	((Touch::TButton*)this->texturesButton)->init(this->minecraft, "gui/spritesheet.png", {8, 32, 8, 8}, {0, 32, 8, 8}, 2, 2, 200, ROW_HEIGHT);
 
 	//"Steves": four parts, see the reference of the GoldenPE Features screen
 	this->steveToggle = new Touch::TButton(ID_STEVES, "", 0);
@@ -179,12 +120,7 @@ void GoldenPEFeaturesScreen::init() {
 	sprintf(amount, "%d", (int)GoldenPESettings::clampSteveCount(GoldenPESettings::steveCount));
 	this->steveAmount->text = amount;
 
-	this->texTitle = new Label("Textures", this->minecraft, -1, 0, 0, 0, 1);
 	this->stevesTitle = new Label("Steves", this->minecraft, -1, 0, 0, 0, 1);
-	this->oakLabel = new Label("Oak Planks", this->minecraft, -1, 0, 0, 0, 1);
-	this->cobblestoneLabel = new Label("Cobblestone", this->minecraft, -1, 0, 0, 0, 1);
-	this->grassLabel = new Label("Grass Block", this->minecraft, -1, 0, 0, 0, 1);
-	this->mossyLabel = new Label("Mossy Cobblestone", this->minecraft, -1, 0, 0, 0, 1);
 
 	NinePatchFactory factory(this->minecraft->texturesPtr, "gui/spritesheet.png");
 	this->panel = factory.createSymmetrical({34, 43, 14, 14}, 3, 3, 32, 32);
@@ -206,36 +142,11 @@ int32_t GoldenPEFeaturesScreen::layoutContent() {
 	int32_t x = this->width / 2 - w / 2;
 	int32_t y = this->panelY + 8 - this->scrollY;
 
-	this->texTitle->posX = this->width / 2 - this->texTitle->width / 2;
-	this->texTitle->posY = y;
-	y += 12;
-	this->texLeft->posX = x;
-	this->texName->posX = x + ROW_HEIGHT;
-	this->texRight->posX = x + w - ROW_HEIGHT;
-	this->texLeft->posY = this->texName->posY = this->texRight->posY = y;
-	this->texLeft->width = this->texRight->width = ROW_HEIGHT;
-	this->texName->width = w - ROW_HEIGHT * 2;
-	this->texLeft->height = this->texName->height = this->texRight->height = ROW_HEIGHT;
-	y += ROW_HEIGHT + 4;
-
-	if(this->preClassicSelected()) {
-		//Four blocks in a row, one next to the other: their name above and the button below
-		int32_t part = w / 4;
-		int32_t widths[4] = {part, part, part, w - part * 3};
-		Button* subButtons[4] = {this->oakButton, this->cobblestoneButton, this->grassButton, this->mossyButton};
-		Label* labels[4] = {this->oakLabel, this->cobblestoneLabel, this->grassLabel, this->mossyLabel};
-		int32_t left = x;
-		for(int32_t i = 0; i < 4; ++i) {
-			labels[i]->posX = left + widths[i] / 2 - labels[i]->width / 2;
-			labels[i]->posY = y;
-			subButtons[i]->posX = left;
-			subButtons[i]->posY = y + 10;
-			subButtons[i]->width = widths[i];
-			subButtons[i]->height = SUB_HEIGHT;
-			left += widths[i];
-		}
-		y += 10 + SUB_HEIGHT + 6;
-	}
+	this->texturesButton->posX = x;
+	this->texturesButton->posY = y;
+	this->texturesButton->width = w;
+	this->texturesButton->height = ROW_HEIGHT;
+	y += ROW_HEIGHT + 8;
 
 	this->stevesTitle->posX = this->width / 2 - this->stevesTitle->width / 2;
 	this->stevesTitle->posY = y;
@@ -311,13 +222,6 @@ void GoldenPEFeaturesScreen::render(int32_t mouseX, int32_t mouseY, float partia
 	this->renderMenuBackground(partialTicks);
 	this->panel->draw(Tesselator::instance, 5.0f, (float)(this->panelY - this->scrollY));
 	//The labels and the text box are drawn before the buttons: the header covers what is scrolled under it
-	this->texTitle->render(this->minecraft, mouseX, mouseY);
-	if(this->preClassicSelected()) {
-		this->oakLabel->render(this->minecraft, mouseX, mouseY);
-		this->cobblestoneLabel->render(this->minecraft, mouseX, mouseY);
-		this->grassLabel->render(this->minecraft, mouseX, mouseY);
-		this->mossyLabel->render(this->minecraft, mouseX, mouseY);
-	}
 	this->stevesTitle->render(this->minecraft, mouseX, mouseY);
 	if(this->steveAmountVisible()) {
 		this->steveAmount->render(this->minecraft, mouseX, mouseY);
@@ -342,20 +246,6 @@ void GoldenPEFeaturesScreen::tick() {
 		this->validateSteveAmount();
 	}
 }
-void GoldenPEFeaturesScreen::applyTextureChange(bool_t atlasChanged) {
-	GoldenPESettings::save();
-	TexturePack::apply();
-	if(atlasChanged) {
-		this->minecraft->texturesPtr->unloadTerrainAtlas();
-	}
-	//The items in hand keep their models built with the old textures until they are cleared
-	if(this->minecraft->gameRenderer && this->minecraft->gameRenderer->itemInHandRenderer) {
-		this->minecraft->gameRenderer->itemInHandRenderer->clearItemModels();
-	}
-	this->refreshTexts();
-	this->rebuildButtonList();
-	this->setupPositions();
-}
 bool_t GoldenPEFeaturesScreen::handleBackEvent(bool_t a2) {
 	if(!a2 && (!this->steveAmountVisible() || !this->steveAmount->suppressOtherGUI() || !this->steveAmount->backPressed(this->minecraft, 0))) {
 		this->closeScreen();
@@ -365,21 +255,8 @@ bool_t GoldenPEFeaturesScreen::handleBackEvent(bool_t a2) {
 void GoldenPEFeaturesScreen::buttonClicked(Button* button) {
 	if(button == this->backButton) {
 		this->closeScreen();
-	} else if(button == this->texLeft || button == this->texRight) {
-		GoldenPESettings::texturePack = GoldenPESettings::texturePack ? 0 : 1;
-		this->applyTextureChange(1);
-	} else if(button == this->oakButton) {
-		GoldenPESettings::oakPlanksTexture = GoldenPESettings::oakPlanksTexture ? 0 : 1;
-		this->applyTextureChange(0);
-	} else if(button == this->cobblestoneButton) {
-		GoldenPESettings::cobblestoneTexture = GoldenPESettings::cobblestoneTexture ? 0 : 1;
-		this->applyTextureChange(0);
-	} else if(button == this->grassButton) {
-		GoldenPESettings::grassBlockTexture = GoldenPESettings::grassBlockTexture ? 0 : 1;
-		this->applyTextureChange(0);
-	} else if(button == this->mossyButton) {
-		GoldenPESettings::mossyCobblestoneTexture = GoldenPESettings::mossyCobblestoneTexture ? 0 : 1;
-		this->applyTextureChange(0);
+	} else if(button == this->texturesButton) {
+		this->minecraft->setScreen(new TexturesScreen());
 	} else if(button == this->steveToggle) {
 		GoldenPESettings::steveEnabled = GoldenPESettings::steveEnabled ? 0 : 1;
 		GoldenPESettings::save();

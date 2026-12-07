@@ -5,9 +5,11 @@
 struct StartGamePacket : Packet{
 	int32_t seed, genver, gamemode, eid;
 	int32_t terrainGenerator; //TerrainGeneratorType. Extra field at the end of the packet, the original game ignores it
+	int32_t terrainSize; //TerrainSize. Extra field after terrainGenerator, the original game ignores it. The client makes the world with it
 	float x, y, z;
 	StartGamePacket() {
 		this->terrainGenerator = 0;
+		this->terrainSize = 0;
 	}
 	StartGamePacket(int seed, int genver, int gm, int eid, float x, float y, float z) {
 		this->seed = seed;
@@ -18,6 +20,7 @@ struct StartGamePacket : Packet{
 		this->y = y;
 		this->z = z;
 		this->terrainGenerator = 0;
+		this->terrainSize = 0;
 	}
 	virtual ~StartGamePacket() {
 	}
@@ -31,6 +34,7 @@ struct StartGamePacket : Packet{
 		stream->Write<float>(this->y);
 		stream->Write<float>(this->z);
 		stream->Write<int32_t>(this->terrainGenerator);
+		stream->Write<int32_t>(this->terrainSize);
 	}
 	virtual void read(RakNet::BitStream* stream) {
 		stream->Read<int32_t>(this->seed);
@@ -40,11 +44,17 @@ struct StartGamePacket : Packet{
 		stream->Read<float>(this->x);
 		stream->Read<float>(this->y);
 		stream->Read<float>(this->z);
-		//Packets of the original game don't have the extra field
+		//Packets of the original game don't have the extra fields, and the ones of the versions before the size was sent don't
+		//have the size: each field is read only when its 32 bits are there, and it is 0 otherwise
 		if(stream->GetNumberOfUnreadBits() >= 32) {
 			stream->Read<int32_t>(this->terrainGenerator);
 		} else {
 			this->terrainGenerator = 0;
+		}
+		if(stream->GetNumberOfUnreadBits() >= 32) {
+			stream->Read<int32_t>(this->terrainSize);
+		} else {
+			this->terrainSize = 0;
 		}
 	}
 	virtual void handle(const RakNet::RakNetGUID& a2, NetEventCallback* a3) {

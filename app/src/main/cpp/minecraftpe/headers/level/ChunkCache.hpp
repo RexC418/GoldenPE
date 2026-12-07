@@ -8,9 +8,10 @@ struct ChunkStorage;
 struct LevelChunk;
 struct Level;
 
-static bool_t sub_D66664FE(int a1, int a2) {
-	return a1 >= 0 && a2 >= 0 && a1 <= 15 && a2 <= 15;
-}
+//The chunks of the world are the ones inside the walls of the level (chunksX x chunksZ, see Level::createChunkSource). The chunks outside
+//of them are the emptyChunk, which is Invisible Bedrock (MCPE 0.8.1) or the void (RubyDung and Classic 0.0.3a), see EmptyLevelChunk.
+//MCPE 0.8.1's worlds are 16 x 16 chunks (256 x 256 blocks). The worlds of Classic 0.0.12a and later have the size of their terrain,
+//up to 32 x 32 chunks (512 x 512 blocks), so the chunk of each position of the world has its own slot in chunks[].
 
 struct ChunkCache: ChunkSource
 {
@@ -19,9 +20,23 @@ struct ChunkCache: ChunkSource
 	LevelChunk* emptyChunk;
 	ChunkSource* generatorSource;
 	ChunkStorage* chunkStorage;
-	LevelChunk* chunks[256];
+	static const int32_t MAX_SLOTS = 32 * 32; //the chunks of the biggest world, 512 x 512 blocks
+	LevelChunk* chunks[MAX_SLOTS];
 	Level* level;
 	LevelChunk* lastChunk;
+	int32_t chunksX, chunksZ; //size of the world in chunks
+
+	//true for the chunks of the world. The others are outside of its walls
+	bool_t isInWorld(int32_t x, int32_t z) const {
+		return x >= 0 && z >= 0 && x < this->chunksX && z < this->chunksZ;
+	}
+	//Slot of chunks[] of a chunk of the world (see isInWorld)
+	int32_t slotOf(int32_t x, int32_t z) const {
+		return z * this->chunksX + x;
+	}
+	int32_t getSlotCount() const {
+		return this->chunksX * this->chunksZ;
+	}
 
 	virtual ~ChunkCache() {
 		if (this->generatorSource) {
@@ -30,7 +45,7 @@ struct ChunkCache: ChunkSource
 		if (this->emptyChunk) {
 			delete this->emptyChunk;
 		}
-		for (int32_t i = 0; i != 256; ++i) {
+		for (int32_t i = 0; i != this->getSlotCount(); ++i) {
 			LevelChunk* lc = this->chunks[i];
 			if (lc) {
 				lc->deleteBlockData();
@@ -42,10 +57,10 @@ struct ChunkCache: ChunkSource
 		}
 	}
 	virtual bool_t hasChunk(int32_t x, int32_t z) {
-		if (!sub_D66664FE(x, z) || x == this->lastChunkX && z == this->lastChunkZ && this->lastChunk) {
+		if (!this->isInWorld(x, z) || x == this->lastChunkX && z == this->lastChunkZ && this->lastChunk) {
 			return 1;
 		}
-		LevelChunk* c = this->chunks[16 * (z & 0xF) + (x & 0xF)];
+		LevelChunk* c = this->chunks[this->slotOf(x, z)];
 		if(c) return c == this->emptyChunk || c->isAt(x, z);
 		return 0;
 	}
@@ -60,10 +75,10 @@ struct ChunkCache: ChunkSource
 		ChunkSource* generatorSource; // r0
 		LevelChunk* v16; // r0
 		if (x != this->lastChunkX || z != this->lastChunkZ || (result = this->lastChunk) == 0) {
-			if (!sub_D66664FE(x, z)) {
+			if (!this->isInWorld(x, z)) {
 				return this->emptyChunk;
 			}
-			v7 = (x & 0xF) + 16 * (z & 0xF);
+			v7 = this->slotOf(x, z);
 			if (this->hasChunk(x, z)) {
 				goto LABEL_48;
 			}
@@ -81,7 +96,7 @@ struct ChunkCache: ChunkSource
 				}
 			}
 			v12 = this->chunkStorage;
-			if (v12 && (uint32_t) (x) <= 0xF && z >= 0 && z <= 15) {
+			if (v12 && this->isInWorld(x, z)) {
 				emptyChunk = (LevelChunk*) (v12->load(this->level, x, z));
 				if (!emptyChunk) {
 					goto LABEL_19;
@@ -131,7 +146,7 @@ struct ChunkCache: ChunkSource
 		LevelChunk* v9; // r5
 		Level* level; // r2
 		bool_t isClientMaybe; // r9
-		if (sub_D66664FE(x, z)) {
+		if (this->isInWorld(x, z)) {
 			v8 = this->getChunk(x, z);
 			v9 = v8;
 			if (!v8->decorated) {
@@ -159,12 +174,12 @@ struct ChunkCache: ChunkSource
 	virtual void saveAll(bool_t a2) {
 		if (this->chunkStorage) {
 			std::vector<LevelChunk*> v8;
-			for (int32_t z = 0; z != 16; ++z) {
-				for (int32_t x = 0; x != 16; ++x) {
-					LevelChunk* chunk = this->level->getChunk(x, z);
-					if (!a2 || chunk->shouldSave(0)) {
-						v8.push_back(chunk);
-					}
+			//Only the chunks of the world that are loaded are saved: the chunks of the world are the ones of its size (see createChunkSource),
+			//and the positions outside of it are the emptyChunk, which has no blocks to save (saving it was the crash of the 32x512 and 128x128 worlds)
+			for (int32_t i = 0; i != this->getSlotCount(); ++i) {
+				LevelChunk* chunk = this->chunks[i];
+				if (chunk && chunk != this->emptyChunk && (!a2 || chunk->shouldSave(0))) {
+					v8.push_back(chunk);
 				}
 			}
 			this->chunkStorage->saveAll(this->level, v8);

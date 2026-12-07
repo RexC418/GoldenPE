@@ -1,6 +1,7 @@
 #include <rendering/textures/LavaTexture.hpp>
 #include <tile/Tile.hpp>
 #include <math/Mth.hpp>
+#include <rendering/textures/LavaPalette.hpp>
 
 LavaTexture::LavaTexture()
 	: DynamicTexture(Tile::lava->textureUV, 1) {
@@ -45,6 +46,7 @@ void LavaTexture::tick() {
 	int32_t v19;  // r3
 	float v20;	  // s15
 	uint8_t* v21; // r2
+	bool_t classic = LavaPalette::isClassic();
 
 	v1 = 0;
 	v3 = 0;
@@ -94,6 +96,12 @@ void LavaTexture::tick() {
 			v20 = 1.0;
 		} else if(v20 < 0.0) {
 			v20 = 0.0;
+		}
+		if(classic) {
+			//Classic 0.0.12a: the colors and the transparency of still_lava.tga (see LavaPalette.hpp)
+			LavaPalette::classicPixel(v20, &this->data[v19 * 4]);
+			++v19;
+			continue;
 		}
 		this->data[v19 * 4] = (int32_t)(float)((float)(v20 * 100.0) + 155.0);
 		this->data[v19 * 4 + 1] = (int32_t)(float)((float)(v20 * v20) * 255.0);

@@ -166,8 +166,14 @@ struct Level : LevelSource{
 	int32_t getTopTile(int32_t, int32_t);
 	int32_t getTopTileY(int32_t, int32_t);
 	int32_t getTerrainGenerator();						//TerrainGeneratorType of this world
+	virtual bool_t hasClassicSurroundings();					//true for Classic 0.0.12a and later: the ground, the rock walls and the ocean are drawn outside of the world
+	virtual bool_t isOutsideWorld(int32_t, int32_t, int32_t);	//true for the blocks outside of the walls of the world (see LevelSource::isOutsideWorld)
+	bool_t isFixedSize();										//true for the worlds with a size of their own (every generator but MCPE 0.8.1)
 	virtual bool_t hasVoidBorder();								//true if outside of the 256x256 world there is the void instead of Invisible Bedrock walls
 	int32_t getMaxBuildHeight();						//blocks can only exist and be placed below this height (128, or 64 in the world of rd-132211)
+	int32_t getWorldWidth();									//X size of the world with the void around it: 256, or 32 in the long world of Classic 0.0.13a
+	int32_t getWorldLength();									//Z size of the world: 256, or 512 in the long world of Classic 0.0.13a
+	int32_t getWorldDepth();									//Y size of the world: 64 in every world with the void around it
 	bool_t isOutsideBuildArea(int32_t, int32_t, int32_t); //only for the worlds with a smaller build area than the original one
 	int32_t getSurfaceY(int32_t, int32_t);				//y of the highest block that is not air (looking from the build limit), -1 if none
 	bool_t hasChunk(int32_t, int32_t);

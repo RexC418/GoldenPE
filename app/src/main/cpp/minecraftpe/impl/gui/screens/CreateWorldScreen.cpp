@@ -60,7 +60,7 @@ void CreateWorldScreen::generateLocalGame() {
 	std::string text(*this->field_144->getText());
 	if(text == "") text = "Level";
 	std::string ret = this->getUniqueLevelName(text);
-	LevelSettings v22(this->getSeed(), this->isCreative(), TerrainGenerator::getSelectedType());
+	LevelSettings v22(this->getSeed(), this->isCreative(), TerrainGenerator::getSelectedType(), TerrainGenerator::getSelectedSize());
 	this->minecraft->selectLevel(ret, text, v22);
 	this->minecraft->hostMultiplayer(19132);
 	this->minecraft->setScreen(new ProgressScreen());

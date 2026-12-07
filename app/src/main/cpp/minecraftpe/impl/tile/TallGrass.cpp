@@ -4,6 +4,7 @@
 #include <level/Level.hpp>
 #include <tile/material/Material.hpp>
 #include <rendering/TextureAtlasTextureItem.hpp>
+#include <rendering/TexturePack.hpp>
 
 
 TallGrass::TallGrass(int32_t id, const std::string& a3)
@@ -43,11 +44,20 @@ int32_t TallGrass::getResource(int32_t a2, Random* a3) {
 		return Item::seeds_wheat->itemID;
 	}
 }
+//The tint of the grass (data 1) and of the fern (data 2): each one has its own version in the Textures screen, and with RD-132211 or
+//RD-20090515 (the ones that are not MCPE 0.8.1) their textures are already green, so the tint is white (#FFFFFF).
+//The other data (the dead shrub) keeps the color of the grass block.
+static int32_t tallGrassColor(int32_t meta) {
+	if(meta == 1 && TexturePack::selectedVariant(TEXTURE_BLOCK_GRASS) != 0) return 0xFFFFFF;
+	if(meta == 2 && TexturePack::selectedVariant(TEXTURE_BLOCK_FERN) != 0) return 0xFFFFFF;
+	if(meta == 1 || meta == 2) return 0x87CD49;	//the tint of MCPE 0.8.1 (GrassTile::getColor)
+	return Tile::grass->getColor(0);
+}
 int32_t TallGrass::getColor(int32_t a2) {
-	return Tile::grass->getColor(a2);
+	return tallGrassColor(a2);
 }
 int32_t TallGrass::getColor(LevelSource* level, int32_t x, int32_t y, int32_t z){
-	return Tile::grass->getColor(level, x, y, z);
+	return tallGrassColor(level->getData(x, y, z));
 }
 void TallGrass::playerDestroy(Level* level, Player* player, int32_t x, int32_t y, int32_t z, int32_t meta) {
 

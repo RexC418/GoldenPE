@@ -18,8 +18,8 @@ android {
         applicationId "com.oldmcpecommunity.goldenpe"
         minSdk 24
         targetSdk 34
-        versionCode 10401
-        versionName "1.4.1 Pre-Classic Era"
+        versionCode 1050002
+        versionName "1.5.0 - Classic Era Beta 2"
 
         // All the architectures in the same apk
         ndk {

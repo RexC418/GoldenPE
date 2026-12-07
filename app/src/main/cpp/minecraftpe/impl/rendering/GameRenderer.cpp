@@ -689,6 +689,8 @@ void GameRenderer::renderLevel(float a2) {
 		if(!this->field_150) {
 			levelRenderer->renderFarChunks(a2);
 		}
+		//The ground and the rock walls outside of the Classic 0.0.12a and later worlds, drawn with the opaque blocks
+		levelRenderer->renderSurroundingGround(a2);
 		glShadeModel(0x1D00u);
 		a1 = this->minecraft->levelRenderer;
 		Vec3 v22 = viewEntityMaybe->getPos(a2);
@@ -708,6 +710,12 @@ void GameRenderer::renderLevel(float a2) {
 			glCullFace(0x405u);
 		}
 	}
+	{
+		//The ocean outside of the Classic 0.0.12a and later worlds. It is blended. The blending is already on here (the water of the chunks
+		//restores it), and it must stay on: the sun and the selection need it. An EnableState here would turn it off
+		this->setupFog(1);
+		levelRenderer->renderSurroundingWater(a2);
+	}
 	if(this->minecraft->options.fancySkies) {
 		glPushMatrix();
 		this->setupCamera(a2, 0);
@@ -719,6 +727,9 @@ void GameRenderer::renderLevel(float a2) {
 	if(this->field_4C == 1.0) {
 		if(viewEntityMaybe->isPlayer()) {
 			if(!this->minecraft->currentScreen && this->minecraft->selectedObject.hitType != 2 && !viewEntityMaybe->isUnderLiquid(Material::water)) {
+				//The selection multiplies the colors of the block with the blending (a white flash, like MCPE 0.8.1). The clouds
+				//turn the blending off when the fancy skies are on, so it is turned on again here
+				glEnable(GL_BLEND);
 #ifndef PCTWEAKS
 				if(this->minecraft->useTouchscreen()) {
 #endif

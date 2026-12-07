@@ -1,5 +1,6 @@
 #include <rendering/textures/LavaSideTexture.hpp>
 #include <math/Mth.hpp>
+#include <rendering/textures/LavaPalette.hpp>
 
 LavaSideTexture::LavaSideTexture(const TextureUVCoordinateSet& a2)
 	: DynamicTexture(a2, 2) {
@@ -45,6 +46,7 @@ void LavaSideTexture::tick(){
 	int32_t v20;  // r5
 	float v22;	  // s15
 	uint8_t* v23; // r3
+	bool_t classic = LavaPalette::isClassic();
 
 	v1 = 0;
 	++this->field_30;
@@ -94,6 +96,13 @@ void LavaSideTexture::tick(){
 			v22 = 1.0f;
 		} else if(v22 < 0.0f) {
 			v22 = 0.0f;
+		}
+		if(classic) {
+			//Classic 0.0.12a: the colors and the transparency of flowing_lava.tga (see LavaPalette.hpp)
+			LavaPalette::classicPixel(v22, &this->data[4 * v20]);
+			++v20;
+			v19 += 4;
+			continue;
 		}
 		this->data[4 * v20++] = (int32_t)(float)((float)(v22 * 100.0f) + 155.0f);
 		this->data[v19] = (int32_t)(float)((float)(v22 * v22) * 255.0f);

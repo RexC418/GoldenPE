@@ -4,6 +4,7 @@
 #include <level/Level.hpp>
 #include <tile/material/Material.hpp>
 #include <math/Mth.hpp>
+#include <rendering/TexturePack.hpp>
 
 struct LiquidTile : Tile{
 	TextureUVCoordinateSet field_7C, field_94;
@@ -281,6 +282,8 @@ struct LiquidTile : Tile{
 	}
 	virtual int32_t getRenderLayer() {
 		if (this->material == Material::water) return 2;
+		//The Classic 0.0.12a lava is translucent (the alpha of its texture and of its animation, see LavaPalette.hpp), so it is drawn with the water
+		if (this->material == Material::lava && TexturePack::variantIs(TEXTURE_BLOCK_LAVA, "Classic 0.0.12a")) return 2;
 
 		return 0;
 	}

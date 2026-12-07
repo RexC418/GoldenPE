@@ -5,6 +5,7 @@
 #include <level/Level.hpp>
 #include <entity/Player.hpp>
 #include <inventory/Inventory.hpp>
+#include <rendering/TexturePack.hpp>
 
 struct LeafTile : TransparentTile{
 	int32_t* treeBlocksNearby;
@@ -182,6 +183,10 @@ struct LeafTile : TransparentTile{
 		int32_t v5; // r3
 		int32_t result; // r0
 		v5 = level->getData(x, y, z) & 3;
+		//The oak leaves of the Classic versions are already green: the tint is white (#FFFFFF)
+		if (v5 == 0 && TexturePack::selectedVariant(TEXTURE_BLOCK_OAK_LEAVES) != 0) {
+			return 0xFFFFFF;
+		}
 		if (v5 == 1) {
 			return 0x619961;
 		}

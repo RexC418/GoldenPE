@@ -21,9 +21,14 @@ struct CreateWorldScreenState{
 
 //"Terrain Settings" screen: all the settings related to the terrain of the world that is going to be created.
 //It is opened from the Create World screen.
+//The size sub-button is under the Terrain Generation selector, and it is only there with the generators that have a size
+//option (Classic 0.0.13a, Classic 0.0.14a_08, Classic 0.0.15a, Classic 0.0.19a and Classic 0.24 Survival Test): each press goes to the next size of
+//the generator's list, Small, Normal and Huge in that order, and the size is Normal at first (see TerrainGenerator).
 struct TerrainSettingsScreen : Screen{
 	enum {
-		SELECTOR_HEIGHT = 26
+		SELECTOR_HEIGHT = 26,
+		SUB_HEIGHT = 22,
+		SUB_GAP = 4
 	};
 	static CreateWorldScreenState pendingCreateWorldState;
 
@@ -32,6 +37,7 @@ struct TerrainSettingsScreen : Screen{
 	Button* leftButton;	 //previous generator
 	Button* rightButton; //next generator
 	Button* nameButton;	 //name of the version of the selected generator
+	Button* sizeButton;	 //size of the world, under the selector: only with the generators that have a size option
 	Label* titleLabel;
 	NinePatchLayer* panel;
 	int32_t panelY;
@@ -41,6 +47,9 @@ struct TerrainSettingsScreen : Screen{
 	TerrainSettingsScreen(CreateWorldScreenType, const MCOServerListItem&);
 	void closeScreen();
 	void changeGenerator(int32_t direction);
+	bool_t sizeOptionVisible();
+	void refreshSizeButton();
+	void rebuildButtonList();
 
 	virtual ~TerrainSettingsScreen();
 	virtual void render(int32_t, int32_t, float);

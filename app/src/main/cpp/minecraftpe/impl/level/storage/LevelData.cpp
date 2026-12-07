@@ -10,6 +10,7 @@ LevelData::LevelData(struct CompoundTag* a2) {
 	this->sizeOnDisk = 0; //TODO doesnt seem to exist in mcpe
 	this->playerTag = 0;
 	this->terrainGenerator = TERRAIN_GENERATOR_MCPE_081;
+	this->terrainSize = TERRAIN_SIZE_DEFAULT;
 	this->getTagData(a2);
 }
 LevelData::LevelData(const LevelData& a2) {
@@ -39,6 +40,7 @@ LevelData::LevelData(const LevelData& a2) {
 	this->spawnMobs = a2.spawnMobs;
 	this->generatorVersion = a2.generatorVersion;
 	this->terrainGenerator = a2.terrainGenerator;
+	this->terrainSize = a2.terrainSize;
 	this->setPlayerTag(a2.playerTag);
 }
 LevelData::LevelData(const struct LevelSettings& settings, const std::string& a3, int32_t a4) {
@@ -50,14 +52,15 @@ LevelData::LevelData(const struct LevelSettings& settings, const std::string& a3
 	this->levelName = a3;
 	this->ySpawn = 64;
 	this->seed = settings.seed;
-	this->xSpawn = 128;
-	this->zSpawn = 128;
 	this->time = 0;
 	this->lastPlayed = 0;
 	this->playerTag = 0;
 	this->dimensionID = 0;
 	this->generatorVersion = a4 & ~(a4 >> 31);
 	this->terrainGenerator = TerrainGenerator::isValid(settings.terrainGenerator) ? settings.terrainGenerator : TERRAIN_GENERATOR_MCPE_081;
+	this->terrainSize = TerrainGenerator::normalizeSize(this->terrainGenerator, settings.terrainSize);
+	this->xSpawn = TerrainGenerator::getWidth(this->terrainGenerator, this->terrainSize) / 2;
+	this->zSpawn = TerrainGenerator::getLength(this->terrainGenerator, this->terrainSize) / 2;
 	v9 = 1 - settings.gameType;
 	this->gameType = settings.gameType;
 	if((uint32_t)settings.gameType > 1) {
@@ -92,6 +95,7 @@ LevelData::LevelData(void) {
 	this->storageVersion = 0;
 	this->generatorVersion = 0;
 	this->terrainGenerator = TERRAIN_GENERATOR_MCPE_081;
+	this->terrainSize = TERRAIN_SIZE_DEFAULT;
 	this->spawnMobs = 0;
 	this->gameType = 1;
 	this->stopTime = 5000;
@@ -134,6 +138,9 @@ int32_t LevelData::getGeneratorVersion() const{
 int32_t LevelData::getTerrainGenerator() const{
 	return this->terrainGenerator;
 }
+int32_t LevelData::getTerrainSize() const{
+	return this->terrainSize;
+}
 int32_t LevelData::getLastPlayed() const{
 	return this->lastPlayed;
 }
@@ -172,6 +179,11 @@ void LevelData::getTagData(const CompoundTag* a2) {
 		this->terrainGenerator = TERRAIN_GENERATOR_MCPE_081;
 		if(a2->contains("TerrainGenerator") && TerrainGenerator::isValid(a2->getInt("TerrainGenerator"))) {
 			this->terrainGenerator = a2->getInt("TerrainGenerator");
+		}
+		//Worlds saved without the tag (made before the Classic 0.0.13a sizes) have the default size
+		this->terrainSize = TERRAIN_SIZE_DEFAULT;
+		if(a2->contains("TerrainSize")) {
+			this->terrainSize = TerrainGenerator::normalizeSize(this->terrainGenerator, a2->getInt("TerrainSize"));
 		}
 		if(this->gameType == 1) {
 			if(a2->contains("dayCycleStopTime")) {
@@ -239,6 +251,7 @@ LevelData& LevelData::operator=(const LevelData& a2) {
 		this->field_50 = a2.field_50;
 		this->generatorVersion = a2.generatorVersion;
 		this->terrainGenerator = a2.terrainGenerator;
+		this->terrainSize = a2.terrainSize;
 		this->storageVersion = a2.storageVersion;
 		this->setPlayerTag(a2.playerTag);
 	}
@@ -314,6 +327,7 @@ void LevelData::setTagData(struct CompoundTag* a2, struct CompoundTag* a3) {
 	a2->putString("LevelName", this->levelName);
 	a2->putInt("StorageVersion", this->storageVersion);
 	a2->putInt("TerrainGenerator", this->terrainGenerator);
+	a2->putInt("TerrainSize", this->terrainSize);
 	a2->putInt("Platform", 2);
 	a2->putInt("dayCycleStopTime", this->stopTime);
 	a2->putBoolean("spawnMobs", this->spawnMobs);

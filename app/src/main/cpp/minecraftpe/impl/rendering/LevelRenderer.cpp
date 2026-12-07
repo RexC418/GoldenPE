@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <entity/LocalPlayer.hpp>
 #include <float.h>
+#include <level/gen/TerrainGenerator.hpp>
+#include <vector>
 #include <level/Level.hpp>
 #include <level/dimension/Dimension.hpp>
 #include <math/Mth.hpp>
@@ -35,6 +37,7 @@ const int LevelRenderer::CHUNK_SIZE = 16;
 LevelRenderer::LevelRenderer(Minecraft* minecraft, std::shared_ptr<TextureAtlas> a3)
 	: field_164(Color4::BLACK) {
 	this->field_160 = this->field_15C = 0; //XXX doesnt seem to be in mcpe
+	this->surroundReady = 0;
 	this->destroyProgress = 0.0;
 	this->field_1C = 0;
 	this->field_8 = -9999.0;
@@ -490,6 +493,154 @@ int32_t LevelRenderer::renderChunks(int32_t a2, float a3, bool_t a4) {
 	glPopMatrix();
 	return v10;
 }
+namespace {
+	//The surroundings of the Classic 0.0.12a and later worlds (see _buildSurroundings). Outside of the walls of the world there is a ground
+	//of rock at the height of the top of the rock of Classic, and the ocean at the height of its water. The rock walls go from that ground
+	//down to y = 0 at the edges of the world. The squares are SURROUND_TILE blocks wide (cut at the edges of the world), and they reach
+	//SURROUND_EXTENT blocks past the world, which is far enough for the ocean to look infinite with the fog.
+	const int32_t SURROUND_TILE = 128;
+	const int32_t SURROUND_EXTENT = 2048;
+	//The top of the rock outside of the world and the surface of the ocean: depth / 2 - 2 and depth / 2, as in Classic 0.0.14a_08 and later
+	const float SURROUND_GROUND_Y = (float)(RD132211::DEPTH / 2 - 2);
+	const float SURROUND_WATER_Y = (float)(RD132211::DEPTH / 2);
+	//The ocean is drawn 0.1 blocks below its surface, as in Classic
+	const float SURROUND_WATER_OFFSET = 0.1f;
+	//The colors of the rock of the ground and of the walls that face Z and X (the walls that face X are darker, as in Classic)
+	const float SURROUND_GROUND_SHADE = 0.5f;
+	const float SURROUND_WALL_Z_SHADE = 0.8f;
+	const float SURROUND_WALL_X_SHADE = 0.6f;
+
+	//A corner of a square of the surroundings: its position, and its texture coordinates (the textures repeat every block)
+	struct SurroundCorner {
+		float x, y, z, u, v;
+	};
+
+	//Edges of the squares along one axis of the world (X or Z), from SURROUND_EXTENT blocks before the world to SURROUND_EXTENT blocks
+	//after it. The edges of the world are edges too, so no square crosses its walls
+	std::vector<float> surroundEdges(int32_t size) {
+		std::vector<float> edges;
+		for(int32_t e = -SURROUND_EXTENT; e <= size + SURROUND_EXTENT; e += SURROUND_TILE) {
+			edges.push_back((float)e);
+		}
+		edges.push_back(0.0f);
+		edges.push_back((float)size);
+		std::sort(edges.begin(), edges.end());
+		edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+		return edges;
+	}
+
+	//true if the square from a to b of an axis of the world is inside of the world along that axis (size is its size on that axis)
+	bool_t surroundInside(float a, float b, int32_t size) {
+		return a >= 0.0f && b <= (float)size;
+	}
+
+	//Emits a square with its four corners, and then the same corners in reverse order, so that it is seen from both sides
+	void surroundSquare(Tesselator& t, const SurroundCorner (&c)[4]) {
+		for(int32_t i = 0; i < 4; ++i) {
+			t.vertexUV(c[i].x, c[i].y, c[i].z, c[i].u, c[i].v);
+		}
+		for(int32_t i = 3; i >= 0; --i) {
+			t.vertexUV(c[i].x, c[i].y, c[i].z, c[i].u, c[i].v);
+		}
+	}
+}
+
+//The surroundings of the Classic 0.0.12a and later worlds, the same as the ones of Classic 0.0.14a_08's LevelRenderer
+//(compileSurroundingGround() and compileSurroundingWater()), made into two meshes: the rock (the floor of the world, the ground outside
+//of it and its walls) and the ocean. Nothing is made for the other worlds.
+void LevelRenderer::_buildSurroundings() {
+	this->surroundReady = 0;
+	if(!this->level || !this->level->hasClassicSurroundings()) return;
+
+	int32_t width = this->level->getWorldWidth();
+	int32_t length = this->level->getWorldLength();
+	std::vector<float> xs = surroundEdges(width);
+	std::vector<float> zs = surroundEdges(length);
+	Tesselator& t = Tesselator::instance;
+
+	//The rock: the floor inside the world (y = 0), and the ground outside of it
+	t.begin(4);
+	t.color(SURROUND_GROUND_SHADE, SURROUND_GROUND_SHADE, SURROUND_GROUND_SHADE);
+	for(size_t i = 0; i + 1 < xs.size(); ++i) {
+		for(size_t j = 0; j + 1 < zs.size(); ++j) {
+			float x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1];
+			float y = surroundInside(x0, x1, width) && surroundInside(z0, z1, length) ? 0.0f : SURROUND_GROUND_Y;
+			SurroundCorner ground[4] = {{x0, y, z0, x0, z0}, {x1, y, z0, x1, z0}, {x1, y, z1, x1, z1}, {x0, y, z1, x0, z1}};
+			surroundSquare(t, ground);
+		}
+	}
+
+	//The rock walls at the edges of the world, from the ground down to y = 0. The ones that face Z are at z = 0 and z = length
+	t.color(SURROUND_WALL_Z_SHADE, SURROUND_WALL_Z_SHADE, SURROUND_WALL_Z_SHADE);
+	for(size_t i = 0; i + 1 < xs.size(); ++i) {
+		float x0 = xs[i], x1 = xs[i + 1];
+		if(!surroundInside(x0, x1, width)) continue;
+		for(int32_t side = 0; side < 2; ++side) {
+			float z = side == 0 ? 0.0f : (float)length;
+			SurroundCorner wall[4] = {{x0, 0.0f, z, x0, 0.0f}, {x1, 0.0f, z, x1, 0.0f},
+				{x1, SURROUND_GROUND_Y, z, x1, SURROUND_GROUND_Y}, {x0, SURROUND_GROUND_Y, z, x0, SURROUND_GROUND_Y}};
+			surroundSquare(t, wall);
+		}
+	}
+	//The ones that face X are at x = 0 and x = width
+	t.color(SURROUND_WALL_X_SHADE, SURROUND_WALL_X_SHADE, SURROUND_WALL_X_SHADE);
+	for(size_t j = 0; j + 1 < zs.size(); ++j) {
+		float z0 = zs[j], z1 = zs[j + 1];
+		if(!surroundInside(z0, z1, length)) continue;
+		for(int32_t side = 0; side < 2; ++side) {
+			float x = side == 0 ? 0.0f : (float)width;
+			SurroundCorner wall[4] = {{x, 0.0f, z0, z0, 0.0f}, {x, 0.0f, z1, z1, 0.0f},
+				{x, SURROUND_GROUND_Y, z1, z1, SURROUND_GROUND_Y}, {x, SURROUND_GROUND_Y, z0, z0, SURROUND_GROUND_Y}};
+			surroundSquare(t, wall);
+		}
+	}
+	this->surroundRockMesh = t.end();
+
+	//The ocean: the squares outside of the world, at the height of the water (its alpha is in the texture)
+	t.begin(4);
+	t.color(1.0f, 1.0f, 1.0f);
+	float waterY = SURROUND_WATER_Y - SURROUND_WATER_OFFSET;
+	for(size_t i = 0; i + 1 < xs.size(); ++i) {
+		for(size_t j = 0; j + 1 < zs.size(); ++j) {
+			float x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1];
+			if(surroundInside(x0, x1, width) && surroundInside(z0, z1, length)) continue;
+			SurroundCorner water[4] = {{x0, waterY, z0, x0, z0}, {x1, waterY, z0, x1, z0}, {x1, waterY, z1, x1, z1}, {x0, waterY, z1, x0, z1}};
+			surroundSquare(t, water);
+		}
+	}
+	this->surroundWaterMesh = t.end();
+	this->surroundReady = 1;
+}
+
+//Moves the modelview to the world the way renderChunks() does: the meshes of the surroundings are in the coordinates of the world
+void LevelRenderer::renderSurroundingGround(float a2) {
+	if(!this->surroundReady) return;
+	Mob* ve = this->minecraft->viewEntity;
+	glPushMatrix();
+	glTranslatef(-(float)(ve->prevPosX + (float)((float)(ve->posX - ve->prevPosX) * a2)), -(float)(ve->prevPosY + (float)((float)(ve->posY - ve->prevPosY) * a2)), -(float)(ve->prevPosZ + (float)((float)(ve->posZ - ve->prevPosZ) * a2)));
+	this->textures->loadAndBindTexture("goldenpe/textures/walls/rock.tga");
+	EnableClientState v15(32886);
+	EnableClientState v16(32888);
+	this->surroundRockMesh.render();
+	glPopMatrix();
+}
+
+//The ocean is blended, so GameRenderer calls this after the blocks of the chunks, with the blending on
+void LevelRenderer::renderSurroundingWater(float a2) {
+	if(!this->surroundReady) return;
+	Mob* ve = this->minecraft->viewEntity;
+	glPushMatrix();
+	glTranslatef(-(float)(ve->prevPosX + (float)((float)(ve->posX - ve->prevPosX) * a2)), -(float)(ve->prevPosY + (float)((float)(ve->posY - ve->prevPosY) * a2)), -(float)(ve->prevPosZ + (float)((float)(ve->posZ - ve->prevPosZ) * a2)));
+	//Left on, not restored: the blending is on here (see GameRenderer), and the sun and the selection need it after the ocean
+	glEnable(GL_BLEND);
+	glBlendFunc(0x302u, 0x303u);
+	this->textures->loadAndBindTexture("goldenpe/textures/ocean/water.tga");
+	EnableClientState v15(32886);
+	EnableClientState v16(32888);
+	this->surroundWaterMesh.render();
+	glPopMatrix();
+}
+
 void LevelRenderer::renderClouds(float a2) {
 	float v4;			 // s17
 	float v5;			 // r0
@@ -1287,6 +1438,8 @@ void LevelRenderer::skyColorChanged() {
 	}
 }
 void LevelRenderer::allChanged() {
+	//The surroundings depend on the level, so they are made again with its chunks (setLevel() calls this too)
+	this->_buildSurroundings();
 	Minecraft* minecraft; // r1
 	int renderDistance;	  // r2
 	int v7;				  // r3

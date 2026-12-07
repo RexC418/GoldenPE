@@ -18,4 +18,12 @@ struct LevelSource{
 	virtual bool_t hasVoidBorder() {
 		return 0;
 	}
+	//true for the worlds of Classic 0.0.12a and later, which draw their ground, their rock walls and their ocean outside of the world
+	virtual bool_t hasClassicSurroundings() {
+		return 0;
+	}
+	//true if (x, y, z) is outside of the walls of the world: 256 x 256 blocks from y = 0 to y = 255 unless the world has its own size
+	virtual bool_t isOutsideWorld(int32_t x, int32_t y, int32_t z) {
+		return (y | x | (uint32_t)z) > 0xff;
+	}
 };

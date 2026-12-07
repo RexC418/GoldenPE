@@ -593,10 +593,13 @@ float Tile::getBrightness(LevelSource* level, int32_t x, int32_t y, int32_t z) {
 	return level->getBrightness(x, y, z);
 }
 bool_t Tile::shouldRenderFace(LevelSource* level, int32_t x, int32_t y, int32_t z, int32_t face) {
-	if((y | x | (uint32_t)z) > 0xff) {
-		//Outside of the 256 x 256 world there are the Invisible Bedrock walls, so there is nothing to see through the faces that look at
-		//them. In the RubyDung worlds there is the void instead, and the faces of the edges of the world and of its bottom are visible
-		if(!level->hasVoidBorder()) return 0;
+	if(level->isOutsideWorld(x, y, z)) {
+		//Outside of the walls of the world (256 x 256 blocks in MCPE 0.8.1) there are the Invisible Bedrock walls, so there is nothing to
+		//see through the faces that look at them, and they are not drawn. In the RubyDung worlds there is the void instead, and its faces
+		//are visible. The Classic 0.0.12a and later worlds show them too: outside of them there is the ground and the ocean of Classic,
+		//and LevelRenderer draws the rock walls over the faces that reach the ground level
+		if(!level->hasVoidBorder() && !level->hasClassicSurroundings()) return 0;
+		return 1;
 	}
 	if(face == 0) {
 		if(this->minY > 0) return 1;

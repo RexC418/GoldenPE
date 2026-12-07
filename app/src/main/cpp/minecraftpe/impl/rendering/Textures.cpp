@@ -108,6 +108,10 @@ void Textures::clear(bool_t a2){
 		for(auto&& p: this->textures) {
 			if(!p.second.field_18) {
 				free(p.second.image.pixels);
+				//the mipmaps are owned by the texture too
+				for(auto&& mip: p.second.images) {
+					free(mip.pixels);
+				}
 			}
 		}
 		this->textures.clear();
@@ -141,8 +145,8 @@ TextureData* Textures::loadAndGetTextureData(const std::string& s){
 int32_t Textures::loadTexture(const std::string& s, bool_t a, bool_t b){
 	//XXX pain (need to check)
 	if(this->textures.count(s) <= 0){
-		//The atlas of the blocks depends on the selected texture pack
-		TextureData data = this->platform->loadTexture(s == "terrain-atlas.tga" ? std::string(TexturePack::getTerrainAtlasName()) : s, a);
+		//The atlas of the blocks is built from the TGA file of every tile (and its mipmaps), see TexturePack::buildTerrainAtlas
+		TextureData data = (s == "terrain-atlas.tga") ? TexturePack::buildTerrainAtlas(this->platform, a) : this->platform->loadTexture(s, a);
 		return this->assignTexture(s, data, b);
 	}else{
 		if(this->textures[s].glTexId) return this->textures[s].glTexId;
@@ -162,6 +166,9 @@ void Textures::unloadTerrainAtlas(){
 	}
 	if(!it->second.field_18){
 		free(it->second.image.pixels);
+		for(ImageData& mip : it->second.images) {
+			free(mip.pixels);
+		}
 	}
 	this->textures.erase(it);
 	this->currentTexture = 0;

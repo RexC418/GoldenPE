@@ -250,6 +250,7 @@ void ServerSideNetworkHandler::sendWorldSeed(Player* a2, const RakNet::RakNetGUI
 	RakNet::BitStream v24;
 	StartGamePacket v22(this->level->getSeed(), this->level->getLevelData()->getGeneratorVersion(), this->minecraft->isCreativeMode(), a2->entityId, a2->posX, a2->posY - a2->ridingHeight, a2->posZ);
 	v22.terrainGenerator = this->level->getTerrainGenerator();
+	v22.terrainSize = this->level->getLevelData()->getTerrainSize();
 	v22.write(&v24);
 	this->rakPeer->Send(&v24, PacketPriority::HIGH_PRIORITY, PacketReliability::RELIABLE_ORDERED, 0, RakNet::AddressOrGUID(a3), 0, 0);
 	v24.Reset();

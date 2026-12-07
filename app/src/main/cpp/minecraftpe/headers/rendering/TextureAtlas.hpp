@@ -14,4 +14,6 @@ struct TextureAtlas{
 	TextureUVCoordinateSet _parseJSON(const Json::Value&);
 	TextureAtlasTextureItem* getTextureItem(const std::string&);
 	void load(struct NinecraftApp*);
+	//The terrain atlas: the items of BLOCK_TEXTURE_TABLE, with the positions of the tiles in the 512 x 256 atlas
+	void loadBlockTable();
 };

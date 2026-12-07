@@ -229,7 +229,7 @@ void ClientSideNetworkHandler::handle(const RakNet::RakNetGUID& a2, struct Start
 		levelSource->loadFromCache(&v14, LevelStorageSource::TempLevelId);
 	}
 
-	v8 = new MultiPlayerLevel(levelSource->selectLevel(LevelStorageSource::TempLevelId, 1), "temp", LevelSettings{pk->seed, pk->gamemode != 0, pk->terrainGenerator}, 1, pk->genver, 0);
+	v8 = new MultiPlayerLevel(levelSource->selectLevel(LevelStorageSource::TempLevelId, 1), "temp", LevelSettings{pk->seed, pk->gamemode != 0, pk->terrainGenerator, pk->terrainSize}, 1, pk->genver, 0);
 	player = new LocalPlayer(this->minecraft, v8, this->minecraft->user, v8->dimensionPtr->id, pk->gamemode == 1);
 
 	player->rakNetGUID = this->rakPeer->GetMyGUID();

@@ -5,6 +5,14 @@
 #include <level/gen/RandomLevelSource.hpp>
 #include <level/gen/RD132211LevelSource.hpp>
 #include <level/gen/RD161348LevelSource.hpp>
+#include <level/gen/Classic003ALevelSource.hpp>
+#include <level/gen/Classic0012ALevelSource.hpp>
+#include <level/gen/Classic0013ALevelSource.hpp>
+#include <level/gen/Classic0013A03LevelSource.hpp>
+#include <level/gen/Classic0014A08LevelSource.hpp>
+#include <level/gen/Classic0015ALevelSource.hpp>
+#include <level/gen/Classic0019ALevelSource.hpp>
+#include <level/gen/Classic0024LevelSource.hpp>
 #include <level/gen/TerrainGenerator.hpp>
 #include <math/Mth.hpp>
 #include <tile/Tile.hpp>
@@ -50,6 +58,40 @@ struct ChunkSource* Dimension::createRandomLevelSource(void) {
 	}
 	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_RD_161348) {
 		return new RD161348LevelSource(this->levelPtr, seed);
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_003A) {
+		return new Classic003ALevelSource(this->levelPtr, seed);
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_0012A) {
+		return new Classic0012ALevelSource(this->levelPtr, seed);
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_0013A) {
+		int32_t size = levelData->getTerrainSize();
+		return new Classic0013ALevelSource(this->levelPtr, seed, TerrainGenerator::getWidth(TERRAIN_GENERATOR_CLASSIC_0013A, size),
+			TerrainGenerator::getLength(TERRAIN_GENERATOR_CLASSIC_0013A, size), TerrainGenerator::getDepth(TERRAIN_GENERATOR_CLASSIC_0013A, size));
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_0013A03) {
+		return new Classic0013A03LevelSource(this->levelPtr, seed);
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_0014A08) {
+		int32_t size = levelData->getTerrainSize();
+		return new Classic0014A08LevelSource(this->levelPtr, seed, TerrainGenerator::getWidth(TERRAIN_GENERATOR_CLASSIC_0014A08, size),
+			TerrainGenerator::getLength(TERRAIN_GENERATOR_CLASSIC_0014A08, size));
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_0015A) {
+		int32_t size = levelData->getTerrainSize();
+		return new Classic0015ALevelSource(this->levelPtr, seed, TerrainGenerator::getWidth(TERRAIN_GENERATOR_CLASSIC_0015A, size),
+			TerrainGenerator::getLength(TERRAIN_GENERATOR_CLASSIC_0015A, size));
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_0019A) {
+		int32_t size = levelData->getTerrainSize();
+		return new Classic0019ALevelSource(this->levelPtr, seed, TerrainGenerator::getWidth(TERRAIN_GENERATOR_CLASSIC_0019A, size),
+			TerrainGenerator::getLength(TERRAIN_GENERATOR_CLASSIC_0019A, size));
+	}
+	if(levelData->getTerrainGenerator() == TERRAIN_GENERATOR_CLASSIC_0024) {
+		int32_t size = levelData->getTerrainSize();
+		return new Classic0024LevelSource(this->levelPtr, seed, TerrainGenerator::getWidth(TERRAIN_GENERATOR_CLASSIC_0024, size),
+			TerrainGenerator::getLength(TERRAIN_GENERATOR_CLASSIC_0024, size));
 	}
 	genVer = levelData->getGeneratorVersion();
 	level = this->levelPtr;

@@ -93,14 +93,7 @@ TextureUVCoordinateSet* GrassTile::getTexture(int32_t a2, int32_t a3) {
 TextureUVCoordinateSet* GrassTile::getTexture(LevelSource* level, int32_t x, int32_t y, int32_t z, int32_t a6) {
 	Material* v8; // r0
 
-	if(GoldenPESettings::texturePack == 1 && !GoldenPESettings::grassBlockTexture) {
-		//rd-132211: one texture on every face. The snow one is used on every face when there is snow above the block.
-		v8 = level->getMaterial(x, y + 1, z);
-		if(v8 == Material::topSnow || v8 == Material::snow) {
-			return &this->field_C8;
-		}
-		return &this->field_80;
-	}
+	//With RD-132211 the textures of the tiles are the same on every face (TexturePack), and the snow one is used when there is snow above
 	if(a6 == 1) {
 		return &this->field_98;
 	}
@@ -175,8 +168,8 @@ int32_t GrassTile::getResource(int32_t, Random* a3) {
 	return Tile::dirt->getResource(0, a3);
 }
 int32_t GrassTile::getColor(int32_t) {
-	//The textures of the Pre-Classic versions are already green
-	if(GoldenPESettings::texturePack == 1) return 0xFFFFFF;
+	//The textures of the other versions (RD-132211, RD-20090515) are already green
+	if(TexturePack::selectedVariant(TEXTURE_BLOCK_GRASS_BLOCK) != 0) return 0xFFFFFF;
 	return 0x87CD49;
 }
 int32_t GrassTile::getColor(LevelSource*, int32_t, int32_t, int32_t) {

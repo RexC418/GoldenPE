@@ -22,4 +22,6 @@ struct Region: LevelSource
 	virtual bool_t isSolidBlockingTile(int32_t, int32_t, int32_t);
 	virtual Biome* getBiome(int32_t, int32_t);
 	virtual bool_t hasVoidBorder();
+	virtual bool_t hasClassicSurroundings();
+	virtual bool_t isOutsideWorld(int32_t, int32_t, int32_t);
 };

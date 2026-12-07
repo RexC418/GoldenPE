@@ -62,6 +62,10 @@ struct LevelRenderer: LevelListener, AppPlatform::Listener
 	MeshBuffer shadowOverlayBuffer;
 	MeshBuffer skyMesh;
 	MeshBuffer cloudsMesh;
+	//The surroundings of the Classic 0.0.12a and later worlds (see _buildSurroundings): the rock of the ground and of the walls, and the ocean
+	MeshBuffer surroundRockMesh;
+	MeshBuffer surroundWaterMesh;
+	bool_t surroundReady;
 	MeshBuffer starsMesh;
 	int32_t field_15C;
 	int32_t field_160;
@@ -81,6 +85,7 @@ struct LevelRenderer: LevelListener, AppPlatform::Listener
 	LevelRenderer(Minecraft*, std::shared_ptr<TextureAtlas>);
 	void _buildShadowOverlay(const Color4&);
 	void _buildShadowVolume();
+	void _buildSurroundings();
 	void _buildStarsMesh();
 	void _initResources();
 	bool_t _renderChunk(MeshBuffer&);
@@ -95,6 +100,9 @@ struct LevelRenderer: LevelListener, AppPlatform::Listener
 	void render(const AABB&) const;
 	int32_t renderChunks(int32_t, float, bool_t);
 	void renderClouds(float);
+	//The ground, the rock walls and the ocean outside of the Classic 0.0.12a and later worlds (nothing for the other worlds)
+	void renderSurroundingGround(float);
+	void renderSurroundingWater(float);
 	void renderDebug(const AABB&, float) const;
 	void renderEntities(Vec3, FrustumCuller*, bool_t, float);
 	int32_t renderFarChunks(float);

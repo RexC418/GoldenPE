@@ -31,4 +31,8 @@ struct JavaRandom {
 		} while((int32_t)((uint32_t)bits - (uint32_t)val + (uint32_t)(bound - 1)) < 0);
 		return val;
 	}
+	//Random.nextFloat(): next(24) / ((float)(1 << 24)). The result is in [0, 1)
+	float nextFloat() {
+		return (float)this->next(24) / ((float)(1 << 24));
+	}
 };

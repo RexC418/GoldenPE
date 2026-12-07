@@ -1,5 +1,6 @@
 #pragma once
 #include <_types.h>
+#include <rendering/TexturePack.hpp>
 #include <string>
 
 //Settings of the GoldenPE Features screen. They are saved in goldenpe.txt, next to options.txt.
@@ -16,13 +17,8 @@ struct GoldenPESettings {
 	static bool_t naturalSteves;
 	//The maximum of Steves of a world (MIN_STEVES to MAX_STEVES, part 3). It also limits the manual spawn.
 	static int32_t steveCount;
-	//Textures: 0 = MCPE 0.8.1, 1 = Minecraft Pre-Classic
-	static int32_t texturePack;
-	//Only used with the Pre-Classic textures. Which version the texture of every block is from.
-	static int32_t oakPlanksTexture;		//0 = RD-20090515, 1 = RD-161348
-	static int32_t grassBlockTexture;		//0 = RD-132211,   1 = RD-20090515
-	static int32_t cobblestoneTexture;		//0 = RD-132211,   1 = RD-20090515
-	static int32_t mossyCobblestoneTexture;	//0 = RD-132211,   1 = RD-20090515
+	//Textures screen: the version of every block (TexturePack), 0 = MCPE 0.8.1
+	static int32_t textureVariant[TEXTURE_BLOCK_COUNT];
 
 	static int32_t clampSteveCount(int32_t count);
 	//Sets the folder of the settings file and reads it

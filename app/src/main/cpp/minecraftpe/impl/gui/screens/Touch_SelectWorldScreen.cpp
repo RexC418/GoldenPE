@@ -149,7 +149,7 @@ void Touch::SelectWorldScreen::tick(){
 				} else {
 					gm = 0;
 				}
-				this->minecraft->selectLevel(v21, dest, LevelSettings{epoch, gm, TerrainGenerator::getSelectedType()});
+				this->minecraft->selectLevel(v21, dest, LevelSettings{epoch, gm, TerrainGenerator::getSelectedType(), TerrainGenerator::getSelectedSize()});
 				this->minecraft->hostMultiplayer(19132);
 				this->minecraft->setScreen(new ProgressScreen());
 				this->field_1A9 = 1;

@@ -93,9 +93,9 @@ void Steve::onWorldEntered(Level* level) {
 		Mob* mob = MobFactory::CreateMob(TYPE_ID, level);
 		if(!mob) continue;
 		//RubyDung.init() creates them at (128, 0, 128) and calls resetPos(): a random place of the world, 10 blocks above its height
-		float x = Mth::random() * (float)RD132211::WIDTH;
-		float z = Mth::random() * (float)RD132211::LENGTH;
-		float y = (float)(RD132211::DEPTH + 10);
+		float x = Mth::random() * (float)level->getWorldWidth();
+		float z = Mth::random() * (float)level->getWorldLength();
+		float y = (float)(level->getWorldDepth() + 10);
 		float ground = (float)level->getTopSolidBlock((int32_t)x, (int32_t)z) + 10.0f;
 		if(ground > y) y = ground; //worlds with higher terrain than the 64 blocks of rd-161348
 		mob->setPos(x, y, z);

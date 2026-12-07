@@ -24,7 +24,7 @@ struct EmptyLevelChunk: LevelChunk
 	virtual void recalcHeightmapOnly() {
 	}
 	virtual int32_t getBrightness(const struct LightLayer& layer, int32_t, int32_t, int32_t) {
-		if(this->level->hasVoidBorder()) { //nothing blocks the sky outside of the world
+		if(this->level->hasVoidBorder() || this->level->hasClassicSurroundings()) { //nothing blocks the sky outside of the world (the Classic walls are seen from outside, lit by the sky)
 			return &layer == &LightLayer::Sky ? 15 : 0;
 		}
 		return 7;
@@ -32,7 +32,7 @@ struct EmptyLevelChunk: LevelChunk
 	virtual void setBrightness(const struct LightLayer&, int32_t, int32_t, int32_t, int32_t) {
 	}
 	virtual int32_t getRawBrightness(int32_t, int32_t, int32_t, int32_t darken) {
-		if(this->level->hasVoidBorder()) {
+		if(this->level->hasVoidBorder() || this->level->hasClassicSurroundings()) {
 			return darken >= 15 ? 0 : 15 - darken;
 		}
 		return 7;

@@ -9,34 +9,23 @@ struct Label;
 struct TextBox;
 
 //"GoldenPE Features" screen, opened from the button that is next to the settings one in the main menu.
+//Its Textures button opens the Textures screen (gui/screens/TexturesScreen), where every block has its own version.
 //While it is open the music of the screen (sound/goldenpe/goldenpe_features_screen/menu_options) plays in loop.
 //The screen (its panel and its content, everything but the header) scrolls up and down with a drag of the finger.
 //When the finger is lifted the content keeps moving and slows down: the same slider as the Options pane (Controls).
 struct GoldenPEFeaturesScreen : Screen{
 	enum {
 		ROW_HEIGHT = 26,
-		SUB_HEIGHT = 22,
 		TEXT_BOX_HEIGHT = 20
 	};
 	Button* header;
 	Button* backButton;
-	Button* texLeft;			//[<] [texture pack] [>]
-	Button* texRight;
-	Button* texName;
-	Button* oakButton;			//only with the Pre-Classic textures: the version of the texture of every block
-	Button* cobblestoneButton;
-	Button* grassButton;
-	Button* mossyButton;
+	Button* texturesButton;		//"Textures": opens the Textures screen
 	Button* steveToggle;		//"Steves" part 0: the mob on / off
 	Button* naturalToggle;		//"Steves" part 1: natural spawn on / off
 	Button* steveButtonToggle;	//"Steves" part 2: the button of the player screen that spawns a Steve, on / off
 	TextBox* steveAmount;		//"Steves" part 3: the maximum of Steves (10 - 100), only with the natural spawn on
-	Label* texTitle;
 	Label* stevesTitle;
-	Label* oakLabel;
-	Label* cobblestoneLabel;
-	Label* grassLabel;
-	Label* mossyLabel;
 	NinePatchLayer* panel;
 	int32_t panelY;
 	int32_t scrollY;			//how far the content is scrolled, in GUI units (scrollPos rounded)
@@ -56,9 +45,7 @@ struct GoldenPEFeaturesScreen : Screen{
 	void closeScreen();
 	void refreshTexts();
 	void rebuildButtonList();
-	void applyTextureChange(bool_t atlasChanged);
 	void validateSteveAmount();
-	bool_t preClassicSelected();
 	bool_t steveAmountVisible();
 	int32_t layoutContent();
 	void followFinger();

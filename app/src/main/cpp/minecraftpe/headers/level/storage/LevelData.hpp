@@ -26,6 +26,7 @@ struct LevelData{
 	int32_t stopTime;
 	int32_t generatorVersion;
 	int32_t terrainGenerator; //TerrainGeneratorType. Saved in level.dat as "TerrainGenerator"
+	int32_t terrainSize; //TerrainSize. Saved in level.dat as "TerrainSize"
 
 	LevelData(struct CompoundTag*);
 	LevelData(const LevelData&);
@@ -37,6 +38,7 @@ struct LevelData{
 	int32_t getGameType() const;
 	int32_t getGeneratorVersion() const;
 	int32_t getTerrainGenerator() const;
+	int32_t getTerrainSize() const;
 	int32_t getLastPlayed() const;
 	std::string getLevelName();
 	struct CompoundTag* getLoadedPlayerTag();

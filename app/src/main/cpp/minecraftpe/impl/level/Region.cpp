@@ -131,3 +131,9 @@ Biome* Region::getBiome(int32_t x, int32_t z) {
 bool_t Region::hasVoidBorder() {
 	return this->level->hasVoidBorder();
 }
+bool_t Region::hasClassicSurroundings() {
+	return this->level->hasClassicSurroundings();
+}
+bool_t Region::isOutsideWorld(int32_t x, int32_t y, int32_t z) {
+	return this->level->isOutsideWorld(x, y, z);
+}

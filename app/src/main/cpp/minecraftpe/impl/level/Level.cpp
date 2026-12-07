@@ -429,7 +429,8 @@ LABEL_58:
 		v38 = Tile::tiles[v43];
 		if((!a6 || !v38 || v38->getAABB(this, startX.i, startY.i, v23.i)) && v43 > 0) {
 			if(v38->mayPick(v44, a5)) {
-				if(startX.i >= 0 && v23.i >= 0 && startX.i <= 255 && v23.i <= 255) {
+				//The blocks of the world: 256 x 256 in MCPE 0.8.1, and the size of the generator in the others (see getWorldWidth)
+				if(startX.i >= 0 && v23.i >= 0 && startX.i < this->getWorldWidth() && v23.i < this->getWorldLength()) {
 					HitResult v49 = v38->clip(this, startX.i, startY.i, v23.i, sx, end);
 					if(v49.hitType != 2) {
 						swclip.stop();
@@ -1345,13 +1346,32 @@ int32_t Level::getTerrainGenerator() {
 bool_t Level::hasVoidBorder() {
 	return TerrainGenerator::hasVoidBorder(this->levelData.terrainGenerator);
 }
+bool_t Level::hasClassicSurroundings() {
+	return TerrainGenerator::hasClassicSurroundings(this->levelData.terrainGenerator);
+}
+bool_t Level::isFixedSize() {
+	return TerrainGenerator::isFixedSize(this->levelData.terrainGenerator);
+}
+bool_t Level::isOutsideWorld(int32_t x, int32_t y, int32_t z) {
+	//The walls of the world are at the edges of its blocks: x and z from 0 to the size of the world, y from 0 to 255 (the 256 of MCPE 0.8.1)
+	return x < 0 || z < 0 || x >= this->getWorldWidth() || z >= this->getWorldLength() || (uint32_t)y > 0xff;
+}
 int32_t Level::getMaxBuildHeight() {
 	return TerrainGenerator::getMaxBuildHeight(this->levelData.terrainGenerator);
 }
+int32_t Level::getWorldWidth() {
+	return TerrainGenerator::getWidth(this->levelData.terrainGenerator, this->levelData.terrainSize);
+}
+int32_t Level::getWorldLength() {
+	return TerrainGenerator::getLength(this->levelData.terrainGenerator, this->levelData.terrainSize);
+}
+int32_t Level::getWorldDepth() {
+	return TerrainGenerator::getDepth(this->levelData.terrainGenerator, this->levelData.terrainSize);
+}
 bool_t Level::isOutsideBuildArea(int32_t x, int32_t y, int32_t z) {
-	if(!this->hasVoidBorder()) return 0;
-	//RubyDung: Level.setTile ignores everything outside of the 256 x 64 x 256 blocks of the world
-	return x < 0 || x >= RD132211::WIDTH || z < 0 || z >= RD132211::LENGTH || y >= RD132211::DEPTH;
+	if(!this->isFixedSize()) return 0;
+	//Level.setTile ignores everything outside of the blocks of the world (its size depends on the generator and on its size, see TerrainGenerator)
+	return x < 0 || x >= this->getWorldWidth() || z < 0 || z >= this->getWorldLength() || y >= this->getWorldDepth();
 }
 int32_t Level::getSurfaceY(int32_t x, int32_t z) {
 	for(int32_t y = this->getMaxBuildHeight() - 1; y >= 0; --y) {
@@ -1362,7 +1382,7 @@ int32_t Level::getSurfaceY(int32_t x, int32_t z) {
 int32_t Level::getTopTile(int32_t x, int32_t z) {
 	int32_t y; // r5
 
-	if(this->hasVoidBorder()) {
+	if(this->isFixedSize()) {
 		//The ground of the RubyDung worlds is far below y = 63, which is where the original search starts
 		y = this->getSurfaceY(x, z);
 		return y < 0 ? 0 : this->getTile(x, y, z);
@@ -1375,7 +1395,7 @@ int32_t Level::getTopTile(int32_t x, int32_t z) {
 int32_t Level::getTopTileY(int32_t x, int32_t z) {
 	int32_t y; // r4
 
-	if(this->hasVoidBorder()) {
+	if(this->isFixedSize()) {
 		y = this->getSurfaceY(x, z);
 		return y < 0 ? 0 : y;
 	}
@@ -1430,7 +1450,7 @@ bool_t Level::hasNeighborSignal(int32_t x, int32_t y, int32_t z) {
 	}
 }
 bool_t Level::inRange(int32_t x, int32_t y, int32_t z) {
-	return (uint32_t)x <= 0xff && y <= 127 && z >= 0 && z <= 255;
+	return x >= 0 && x < this->getWorldWidth() && y <= 127 && z >= 0 && z < this->getWorldLength();
 }
 bool_t Level::isDay() {
 	return this->skyDarken <= 3;
@@ -1719,9 +1739,9 @@ void Level::setInitialSpawn(void) {
 	int8_t v5;		  // r8
 	int8_t v6;		  // r8
 
-	spawnZ = 128;
+	spawnZ = this->getWorldLength() / 2;
 	this->searchingSpawn = 1;
-	spawnX = 128;
+	spawnX = this->getWorldWidth() / 2;
 
 	while(!this->dimensionPtr->isValidSpawn(spawnX, spawnZ)) {
 		v5 = this->random.genrand_int32();
@@ -1744,7 +1764,7 @@ void Level::setInitialSpawn(void) {
 		}
 	}
 	int32_t spawnY = 64;
-	if(this->hasVoidBorder()) {
+	if(this->isFixedSize()) {
 		//Stand on top of the ground. The original always uses 64 because that is the height of its ground
 		spawnY = this->getSurfaceY(spawnX, spawnZ) + 1;
 	}
@@ -2232,13 +2252,14 @@ void Level::validateSpawn() {
 		xSpawn += (xx & 7) - (this->random.genrand_int32() & 7);
 		zz = this->random.genrand_int32();
 		zSpawn += (zz & 7) - (this->random.genrand_int32() & 7);
+		//The spawn wanders inside the walls of the world, 3 blocks away from its edges (251 in the 256 blocks of MCPE 0.8.1)
 		if(xSpawn <= 3) {
 			xSpawn += 8;
-		} else if(xSpawn > 251) {
+		} else if(xSpawn > this->getWorldWidth() - 5) {
 			xSpawn -= 8;
 		}
 		if(zSpawn > 3) {
-			if(zSpawn > 251) {
+			if(zSpawn > this->getWorldLength() - 5) {
 				zSpawn -= 8;
 			}
 		} else {
@@ -2247,7 +2268,7 @@ void Level::validateSpawn() {
 	}
 	this->levelData.setXSpawn(xSpawn);
 	this->levelData.setZSpawn(zSpawn);
-	if(this->hasVoidBorder()) {
+	if(this->isFixedSize()) {
 		//The spawn point has to be inside the 64 blocks high world
 		int32_t surfaceY = this->getSurfaceY(xSpawn, zSpawn);
 		if(surfaceY >= 0 && (this->levelData.getYSpawn() <= 0 || this->levelData.getYSpawn() > this->getMaxBuildHeight())) {
@@ -2286,7 +2307,12 @@ Level::~Level() {
 int32_t Level::getTile(int32_t x, int32_t y, int32_t z) {
 	int8_t v5 = x;
 	int8_t v6 = z;
-	if(y < 0 || y > 127) return 0;
+	if(y < 0) {
+		//The Classic 0.0.12a and later worlds have an Invisible Bedrock floor under y = 0 (their collision blocks everything below y = 0).
+		//They have no ceiling: Classic's collision does not block the height of the world (y = depth)
+		return this->hasClassicSurroundings() ? Tile::invisible_bedrock->blockID : 0;
+	}
+	if(y > 127) return 0;
 	LevelChunk* chunk = this->getChunk(x >> 4, z >> 4);
 	return chunk->getTile(v5 & 0xf, y, v6 & 0xf);
 }
@@ -2339,6 +2365,9 @@ struct ChunkSource* Level::createChunkSource() {
 		v6->lastChunkX = -999999999;
 		v6->lastChunkZ = -999999999;
 		v6->level = this;
+		//The chunks outside of the world are the walls of Invisible Bedrock (see ChunkCache). The worlds are whole chunks: 256 blocks are 16 chunks
+		v6->chunksX = this->getWorldWidth() >> 4;
+		v6->chunksZ = this->getWorldLength() >> 4;
 		v6->lastChunk = 0;
 		v6->field_4 = 1;
 		v3->emptyChunk = new EmptyLevelChunk(this);
@@ -2531,9 +2560,10 @@ void Level::tickTiles() {
 		for(int32_t i = 0; i < 57; ++i) {
 			ChunkPos* off = &_offsets[i];
 			int xx = (off->x + posX);
-			if((uint32_t)xx <= 0xf) {
+			//The chunks of the world: 16 x 16 in MCPE 0.8.1, the size of the generator in the others
+			if(xx >= 0 && xx < (this->getWorldWidth() >> 4)) {
 				int32_t zz = off->z + posZ;
-				if(zz >= 0 && zz <= 15) {
+				if(zz >= 0 && zz < (this->getWorldLength() >> 4)) {
 					this->somethingRelatedToChunkPos.insert({xx, zz});
 				}
 			}

@@ -198,9 +198,10 @@ void NinecraftApp::init(void){
 	if(!NinecraftApp::_hasInitedStatics){
 		std::string v40 = "images/";
 		NinecraftApp::_hasInitedStatics = 1;
-		NinecraftApp::_terrainTextureAtlas = std::shared_ptr<TextureAtlas>(new TextureAtlas(v40+"terrain.meta"));
+		//The terrain tiles are not read from terrain.meta: their names and positions are in BLOCK_TEXTURE_TABLE
+		NinecraftApp::_terrainTextureAtlas = std::shared_ptr<TextureAtlas>(new TextureAtlas(""));
 		NinecraftApp::_itemsTextureAtlas = std::shared_ptr<TextureAtlas>(new TextureAtlas(v40+"items.meta"));
-		NinecraftApp::_terrainTextureAtlas->load(this);
+		NinecraftApp::_terrainTextureAtlas->loadBlockTable();
 		NinecraftApp::_itemsTextureAtlas->load(this);
 		Material::initMaterials();
 		MobCategory::initMobCategories();

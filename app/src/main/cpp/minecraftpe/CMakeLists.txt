@@ -44,6 +44,11 @@ file(GLOB_RECURSE IMPLCPP *.cpp)
 file(GLOB_RECURSE IMPLC *.c)
 file(GLOB_RECURSE HEADC *.h)
 file(GLOB_RECURSE HEADCPP *.hpp)
+#The terrain generators make float math that has to round like the Java code: a * b + c must not be fused into one
+#multiply-add (FMA). The compiler of NDK r16b (clang 5) ignores the '#pragma clang fp contract(off)' written in the sources,
+#so the flag is set here, for every file of impl/level/gen
+file(GLOB GENERATOR_CPP ${CMAKE_CURRENT_SOURCE_DIR}/impl/level/gen/*.cpp)
+set_source_files_properties(${GENERATOR_CPP} PROPERTIES COMPILE_FLAGS "-ffp-contract=off")
 
 if(ANDROID)
 	add_library(native_app_glue STATIC ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
